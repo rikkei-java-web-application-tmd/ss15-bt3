@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Order History</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 40px;
+            background: #f5f7fb;
+            color: #222;
+        }
+
+        .container {
+            max-width: 1100px;
+            margin: 0 auto;
+            background: #fff;
+            padding: 24px;
+            border-radius: 12px;
+            box-shadow: 0 4px 18px rgba(0, 0, 0, 0.08);
+        }
+
+        h1 {
+            margin-bottom: 20px;
+        }
+
+        form {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 20px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        select, input, button {
+            padding: 8px 12px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+        }
+
+        button {
+            cursor: pointer;
+            background: #222;
+            color: white;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 16px;
+        }
+
+        th, td {
+            padding: 12px;
+            border-bottom: 1px solid #ddd;
+            text-align: left;
+        }
+
+        th a {
+            color: #222;
+            text-decoration: none;
+        }
+
+        .pagination {
+            margin-top: 24px;
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .pagination a, .pagination span {
+            padding: 8px 12px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            text-decoration: none;
+            color: #222;
+        }
+
+        .pagination .active {
+            background: #222;
+            color: white;
+        }
+
+        .summary {
+            margin-top: 12px;
+            color: #555;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>Order History</h1>
+
+    <form th:action="@{/orders/history}" method="get">
+        <input type="hidden" name="userId" th:value="${userId}">
+        <input type="hidden" name="sortBy" th:value="${sortBy}">
+        <input type="hidden" name="sortDir" th:value="${sortDir}">
+
+        <label>Status</label>
+        <select name="status">
+            <option value="" th:selected="${status == ''}">All</option>
+            <option value="PROCESSING" th:selected="${status == 'PROCESSING'}">Processing</option>
+            <option value="SHIPPED" th:selected="${status == 'SHIPPED'}">Shipped</option>
+            <option value="DELIVERED" th:selected="${status == 'DELIVERED'}">Delivered</option>
+            <option value="CANCELLED" th:selected="${status == 'CANCELLED'}">Cancelled</option>
+        </select>
+
+        <label>Size</label>
+        <input type="number" name="size" min="1" max="100" th:value="${size}">
+
+        <button type="submit">Filter</button>
+    </form>
+
+    <div class="summary">
+        Total items: <span th:text="${totalItems}"></span>
+    </div>
+
+    <table>
+        <thead>
+        <tr>
+            <th>ID</th>
+            <th>Status</th>
+            <th>
+                <a th:href="@{/orders/history(userId=${userId}, status=${status}, page=0, size=${size}, sortBy='createdAt', sortDir=${reverseSortDir})}">
+                    Created At
+                </a>
+            </th>
+            <th>
+                <a th:href="@{/orders/history(userId=${userId}, status=${status}, page=0, size=${size}, sortBy='totalAmount', sortDir=${reverseSortDir})}">
+                    Total Amount
+                </a>
+            </th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="order : ${orders}">
+            <td th:text="${order.id}"></td>
+            <td th:text="${order.status}"></td>
+            <td th:text="${#temporals.format(order.createdAt, 'yyyy-MM-dd HH:mm')}"></td>
+            <td th:text="${#numbers.formatDecimal(order.totalAmount, 0, 'COMMA', 0, 'POINT')}"></td>
+        </tr>
+        <tr th:if="${orders.isEmpty()}">
+            <td colspan="4">No orders found</td>
+        </tr>
+        </tbody>
+    </table>
+
+    <div class="pagination" th:if="${totalPages > 0}">
+        <a th:if="${currentPage > 0}"
+           th:href="@{/orders/history(userId=${userId}, status=${status}, page=${currentPage - 1}, size=${size}, sortBy=${sortBy}, sortDir=${sortDir})}">
+            Previous
+        </a>
+
+        <span th:each="i : ${#numbers.sequence(0, totalPages - 1)}">
+            <a th:if="${i != currentPage}"
+               th:text="${i + 1}"
+               th:href="@{/orders/history(userId=${userId}, status=${status}, page=${i}, size=${size}, sortBy=${sortBy}, sortDir=${sortDir})}">
+            </a>
+            <span th:if="${i == currentPage}" class="active" th:text="${i + 1}"></span>
+        </span>
+
+        <a th:if="${currentPage + 1 < totalPages}"
+           th:href="@{/orders/history(userId=${userId}, status=${status}, page=${currentPage + 1}, size=${size}, sortBy=${sortBy}, sortDir=${sortDir})}">
+            Next
+        </a>
+    </div>
+</div>
+</body>
+</html>
